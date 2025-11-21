@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Distribuidor Tickets - V4.2</title>
+    <title>Distribuidor Tickets - V4.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -45,6 +45,25 @@
         .toggle-checkbox:checked + .toggle-label {
             background-color: #8b5cf6;
         }
+
+        /* Estilo de Item "Ticado" (Feito) */
+        .result-item.done {
+            background-color: #f0fdf4; /* Verde bem claro */
+            border-color: #bbf7d0;
+            opacity: 0.7;
+        }
+        .result-item.done .name-text {
+            text-decoration: line-through;
+            color: #86efac; /* Texto mais claro */
+        }
+        .result-item.done .ticket-badge {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .result-item.done .check-indicator {
+            opacity: 1;
+            transform: scale(1);
+        }
     </style>
 </head>
 <body class="min-h-screen p-4 md:p-8 text-slate-800 transition-colors duration-300">
@@ -76,7 +95,7 @@
             <!-- LADO ESQUERDO: CONTROLES -->
             <div class="space-y-8">
                 
-                <!-- 1. Dia e Hora -->
+                <!-- 1. Configuração -->
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">1. Configuração</h2>
@@ -133,7 +152,7 @@
             <!-- LADO DIREITO: CÁLCULO -->
             <div class="flex flex-col h-full bg-slate-50 rounded-xl p-6 border border-slate-100 transition-colors duration-300" id="calc-panel">
                 
-                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">3. Divisão de Tickets</h2>
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">3. Resultado (Checklist)</h2>
                 
                 <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex items-center gap-2 mb-6">
                     <div id="ticket-icon-bg" class="bg-sky-100 p-3 rounded-md text-sky-600 transition-colors">
@@ -149,7 +168,7 @@
                 <!-- Área de Resultado -->
                 <div id="result-area" class="flex-grow flex flex-col hidden">
                     <div class="flex justify-between items-center mb-2">
-                        <span class="text-xs font-bold text-slate-400 uppercase">Resultado</span>
+                        <span class="text-xs text-slate-400">Clique no nome para marcar como feito</span>
                         <span id="priority-badge" class="text-[10px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
                             <i class="fas fa-star mr-1"></i>Prioridade Hora
                         </span>
@@ -166,8 +185,8 @@
                 
                 <!-- Empty State -->
                 <div id="empty-state" class="flex-grow flex flex-col items-center justify-center text-slate-300">
-                    <i class="fas fa-chart-pie text-5xl mb-4 opacity-50"></i>
-                    <p class="text-sm text-center mt-2">Insira o total e calcule.</p>
+                    <i class="fas fa-check-square text-5xl mb-4 opacity-50"></i>
+                    <p class="text-sm text-center mt-2">O resultado vira uma checklist.</p>
                 </div>
 
             </div>
@@ -204,7 +223,7 @@
             isFirstDivisionMode = checkbox.checked;
             const body = document.body;
             
-            // Elementos de UI para alterar
+            // UI Updates
             const headerBg = document.getElementById('header-bg');
             const headerTitle = document.getElementById('header-title');
             const headerSubtitle = document.getElementById('header-subtitle');
@@ -213,47 +232,29 @@
             const firstDivInfo = document.getElementById('first-div-info');
             const calcBtn = document.getElementById('calculate-btn');
             const ticketIconBg = document.getElementById('ticket-icon-bg');
-            const ticketIcon = ticketIconBg.querySelector('i');
 
             if (isFirstDivisionMode) {
                 body.classList.add('mode-first-division');
-                
-                // Cores Roxas (Modo Primeira Divisão)
                 headerBg.classList.replace('bg-slate-900', 'bg-purple-900');
                 headerTitle.textContent = 'Primeira Divisão';
                 headerSubtitle.textContent = 'Modo acumulado (Noite/Madrugada)';
                 headerIcon.className = 'fas fa-layer-group text-purple-300';
-                
-                // Esconde relógio, mostra info
                 timeContainer.classList.add('opacity-50', 'pointer-events-none');
                 firstDivInfo.classList.remove('hidden');
-                
-                // Botão de ação
                 calcBtn.classList.replace('bg-sky-600', 'bg-purple-600');
                 calcBtn.classList.replace('hover:bg-sky-500', 'hover:bg-purple-500');
-                
-                // Icone ticket
                 ticketIconBg.classList.replace('bg-sky-100', 'bg-purple-100');
                 ticketIconBg.classList.replace('text-sky-600', 'text-purple-600');
-                
             } else {
                 body.classList.remove('mode-first-division');
-                
-                // Cores Padrão (Azul/Slate)
                 headerBg.classList.replace('bg-purple-900', 'bg-slate-900');
                 headerTitle.textContent = 'Distribuidor Padrão';
                 headerSubtitle.textContent = 'Rotação baseada na hora atual.';
                 headerIcon.className = 'fas fa-random text-sky-400';
-                
-                // Mostra relógio
                 timeContainer.classList.remove('opacity-50', 'pointer-events-none');
                 firstDivInfo.classList.add('hidden');
-                
-                // Botão de ação
                 calcBtn.classList.replace('bg-purple-600', 'bg-sky-600');
                 calcBtn.classList.replace('hover:bg-purple-500', 'hover:bg-sky-500');
-
-                // Icone ticket
                 ticketIconBg.classList.replace('bg-purple-100', 'bg-sky-100');
                 ticketIconBg.classList.replace('text-purple-600', 'text-sky-600');
             }
@@ -286,8 +287,6 @@
             });
             const activeBtn = document.getElementById(`btn-${day}`);
             activeBtn.className = 'day-btn h-10 rounded-md border text-sm font-bold transition bg-slate-800 text-white border-slate-900 shadow-md transform scale-105';
-            
-            // Update badge logic if needed
             renderAgents();
         }
 
@@ -305,7 +304,6 @@
             const daySchedule = scheduleData[currentDay] || {};
 
             if (isFirstDivisionMode) {
-                // MODO PRIMEIRA DIVISÃO: Pega 6h, 8h e 9h explicitamente
                 const shiftsToInclude = ["6h", "8h", "9h"];
                 shiftsToInclude.forEach(shift => {
                     if (daySchedule[shift]) {
@@ -313,7 +311,6 @@
                     }
                 });
             } else {
-                // MODO PADRÃO: Baseado no horário
                 const timeInput = document.getElementById('distributionTime').value;
                 if (timeInput) {
                     const currentTimeDecimal = getDecimalTime(timeInput);
@@ -330,10 +327,10 @@
             }
 
             const sortedList = Array.from(activeAgentsSet).sort();
-            updateCount(sortedList.length);
-
+            
             if (sortedList.length === 0) {
                 listEl.innerHTML = `<div class="text-center py-8 text-gray-400 text-sm">Ninguém encontrado.</div>`;
+                updateCount(); // Garante que zera o contador
                 return;
             }
 
@@ -351,6 +348,9 @@
                 `;
                 listEl.appendChild(div);
             });
+
+            // FIX: Atualiza o contador DEPOIS de criar os elementos e eles estarem checked
+            updateCount();
         }
 
         function updateCount() {
@@ -358,9 +358,8 @@
             document.getElementById('count-display').textContent = `${count} pessoas`;
         }
 
-        // --- LÓGICA DE DISTRIBUIÇÃO ---
+        // --- DISTRIBUIÇÃO ---
         
-        // Storage Helpers para Rotação da Primeira Divisão
         function getRotationOffset() {
             const key = `firstDivRotation_${new Date().toLocaleDateString('pt-BR')}`;
             return parseInt(localStorage.getItem(key) || '0');
@@ -384,10 +383,9 @@
         function updateRotationDisplay() {
             const offset = getRotationOffset();
             const display = document.getElementById('rotation-counter');
-            if(display) display.textContent = offset + 1; // +1 pra ficar amigável (Rodada 1, 2...)
+            if(display) display.textContent = offset + 1;
         }
 
-        // Random Determinístico
         function seededRandom(seedStr) {
             let hash = 0;
             for (let i = 0; i < seedStr.length; i++) {
@@ -411,31 +409,19 @@
             const todayStr = new Date().toLocaleDateString('pt-BR');
 
             if (isFirstDivisionMode) {
-                // --- LÓGICA PRIMEIRA DIVISÃO (Offset de Sessão) ---
-                
-                // 1. Semente baseada APENAS no dia (sem hora), para ter uma lista base fixa pro dia
                 agentsWithScore = selectedAgents.map(name => ({
                     name: name,
                     sortScore: seededRandom(`${todayStr}-BaseOrder-${name}`)
                 }));
-
-                // 2. Ordena pela semente do dia
                 agentsWithScore.sort((a, b) => b.sortScore - a.sortScore);
 
-                // 3. Aplica rotação baseada no offset (histórico do dia)
                 const offset = getRotationOffset();
-                // "Gira" o array 'offset' vezes
                 const effectiveOffset = offset % agentsWithScore.length;
                 const rotatedPart = agentsWithScore.splice(0, effectiveOffset);
                 agentsWithScore = agentsWithScore.concat(rotatedPart);
-                
-                // Agora agentsWithScore está na ordem correta para receber extras
-
             } else {
-                // --- LÓGICA PADRÃO (Hora a Hora) ---
                 const timeInput = document.getElementById('distributionTime').value;
                 const hourStr = timeInput.split(':')[0];
-                
                 agentsWithScore = selectedAgents.map(name => ({
                     name: name,
                     sortScore: seededRandom(`${todayStr}-${hourStr}-${name}`)
@@ -443,22 +429,17 @@
                 agentsWithScore.sort((a, b) => b.sortScore - a.sortScore);
             }
 
-            // CÁLCULO MATEMÁTICO
             const count = selectedAgents.length;
             const baseAmount = Math.floor(totalTickets / count);
             const remainder = totalTickets % count;
 
-            // DISTRIBUIÇÃO
             let finalResults = agentsWithScore.map((agent, index) => {
                 let amount = baseAmount;
                 let isExtra = false;
-
-                // Os primeiros da lista (já rotacionada ou sorteada) ganham
                 if (index < remainder) {
                     amount += 1;
                     isExtra = true;
                 }
-
                 return {
                     name: agent.name,
                     tickets: amount,
@@ -466,17 +447,24 @@
                 };
             });
 
-            // ATUALIZA OFFSET se estiver na primeira divisão e houve sobras
             if (isFirstDivisionMode && remainder > 0) {
                 const currentOffset = getRotationOffset();
-                // A fila anda o número de pessoas que recebeu extra
                 saveRotationOffset(currentOffset + remainder);
             }
 
-            // Ordena alfabeticamente para visualização
             finalResults.sort((a, b) => a.name.localeCompare(b.name));
-            
             displayResults(finalResults, isFirstDivisionMode);
+        }
+
+        // FEATURE: Toggle de item feito/ticado
+        function toggleItemDone(element) {
+            element.classList.toggle('done');
+            const checkIcon = element.querySelector('.check-indicator');
+            
+            // Feedback visual extra se necessário
+            if (element.classList.contains('done')) {
+                // Som ou animação poderia ser aqui
+            }
         }
 
         function displayResults(results, isPurpleMode) {
@@ -487,7 +475,6 @@
             const list = document.getElementById('result-list');
             list.innerHTML = '';
 
-            // Atualiza Badge de Prioridade
             const badge = document.getElementById('priority-badge');
             if (isPurpleMode) {
                 badge.className = "text-[10px] text-purple-600 bg-purple-50 px-2 py-0.5 rounded border border-purple-100";
@@ -499,7 +486,9 @@
 
             results.forEach(item => {
                 const div = document.createElement('div');
-                div.className = "flex justify-between items-center p-3 rounded-lg border border-slate-100 bg-white shadow-sm animate-fade-in";
+                // Adicionamos 'result-item' e onclick
+                div.className = "result-item cursor-pointer flex justify-between items-center p-3 rounded-lg border border-slate-100 bg-white shadow-sm animate-fade-in transition-all duration-200 hover:border-blue-200 select-none";
+                div.onclick = function() { toggleItemDone(this); };
                 
                 const extraColor = isPurpleMode ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-amber-100 text-amber-700 border-amber-200';
                 const extraHtml = item.isExtra 
@@ -509,11 +498,18 @@
                 const numColor = item.isExtra ? (isPurpleMode ? 'text-purple-600' : 'text-amber-500') : 'text-slate-400';
 
                 div.innerHTML = `
-                    <div class="flex items-center">
-                        <span class="font-medium text-slate-700">${item.name}</span>
-                        ${extraHtml}
+                    <div class="flex items-center gap-3">
+                        <!-- Bola de check visual -->
+                        <div class="w-5 h-5 rounded-full border-2 border-slate-200 flex items-center justify-center check-indicator transition-all duration-200 opacity-0 scale-50">
+                            <i class="fas fa-check text-xs text-green-600"></i>
+                        </div>
+                        
+                        <div class="flex items-center name-text transition-colors">
+                            <span class="font-medium text-slate-700">${item.name}</span>
+                            ${extraHtml}
+                        </div>
                     </div>
-                    <span class="text-xl font-bold ${numColor}">${item.tickets}</span>
+                    <span class="text-xl font-bold ${numColor} ticket-badge px-2 rounded transition-colors">${item.tickets}</span>
                 `;
                 list.appendChild(div);
             });
@@ -528,7 +524,8 @@
             
             list.forEach(div => {
                 const name = div.querySelector('.font-medium').innerText;
-                const count = div.querySelectorAll('span')[div.querySelectorAll('span').length - 1].innerText;
+                // Pega o número de tickets
+                const count = div.querySelector('.ticket-badge').innerText;
                 const isExtra = div.innerHTML.includes('+1') ? ' (+)' : '';
                 text += `${name}: ${count}${isExtra}\n`;
             });
