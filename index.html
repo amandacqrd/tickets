@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distribuidor Tickets - V4.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f8fafc; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Checkbox e Toggle */
+        .agent-checkbox:checked + div {
+            background-color: #f0f9ff;
+            border-color: #0ea5e9;
+            box-shadow: 0 1px 2px 0 rgba(14, 165, 233, 0.1);
+        }
+        .agent-checkbox:checked + div .status-icon {
+            color: #0ea5e9;
+            transform: scale(1);
+        }
+
+        /* Estilo do Modo Primeira Divisão */
+        body.mode-first-division .agent-checkbox:checked + div {
+            background-color: #f5f3ff;
+            border-color: #8b5cf6;
+            box-shadow: 0 1px 2px 0 rgba(139, 92, 246, 0.1);
+        }
+        body.mode-first-division .agent-checkbox:checked + div .status-icon {
+            color: #8b5cf6;
+        }
+        body.mode-first-division .accent-btn {
+            background-color: #8b5cf6;
+        }
+        body.mode-first-division .accent-btn:hover {
+            background-color: #7c3aed;
+        }
+        
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #68D391;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #8b5cf6;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 text-slate-800 transition-colors duration-300">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden ring-1 ring-slate-900/5">
+        
+        <!-- Header -->
+        <div id="header-bg" class="bg-slate-900 p-6 text-white flex flex-col md:flex-row justify-between items-center gap-4 transition-colors duration-300">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-3">
+                    <i id="header-icon" class="fas fa-random text-sky-400"></i> 
+                    <span id="header-title">Distribuidor Padrão</span>
+                </h1>
+                <p id="header-subtitle" class="text-slate-400 text-sm mt-1">Rotação baseada na hora atual.</p>
+            </div>
+            
+            <!-- Toggle Primeira Divisão -->
+            <div class="flex items-center gap-3 bg-white/10 p-2 rounded-lg border border-white/10">
+                <span class="text-xs font-bold uppercase tracking-wide text-white/80">Modo Primeira Divisão</span>
+                <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="modeToggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 left-0" onchange="toggleMode()"/>
+                    <label for="modeToggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-400 cursor-pointer transition-colors duration-300"></label>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- LADO ESQUERDO: CONTROLES -->
+            <div class="space-y-8">
+                
+                <!-- 1. Dia e Hora -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">1. Configuração</h2>
+                        <span id="shift-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 transition-colors">...</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-5 gap-2">
+                        <button onclick="setDay('2a')" id="btn-2a" class="day-btn h-10 rounded-md border text-sm font-medium transition hover:border-sky-300">2ª</button>
+                        <button onclick="setDay('3a')" id="btn-3a" class="day-btn h-10 rounded-md border text-sm font-medium transition hover:border-sky-300">3ª</button>
+                        <button onclick="setDay('4a')" id="btn-4a" class="day-btn h-10 rounded-md border text-sm font-medium transition hover:border-sky-300">4ª</button>
+                        <button onclick="setDay('5a')" id="btn-5a" class="day-btn h-10 rounded-md border text-sm font-medium transition hover:border-sky-300">5ª</button>
+                        <button onclick="setDay('6a')" id="btn-6a" class="day-btn h-10 rounded-md border text-sm font-medium transition hover:border-sky-300">6ª</button>
+                    </div>
+
+                    <div id="time-control-container" class="transition-all duration-300 opacity-100">
+                        <div class="flex gap-2 relative">
+                            <div class="relative flex-grow">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="far fa-clock text-gray-400"></i>
+                                </div>
+                                <input type="time" id="distributionTime" onchange="handleTimeChange()" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none font-mono text-slate-700 bg-gray-50">
+                            </div>
+                            <button onclick="setNow()" class="px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition">
+                                AGORA
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Aviso do modo Primeira Divisão (Escondido por padrão) -->
+                    <div id="first-div-info" class="hidden p-3 bg-purple-50 border border-purple-100 rounded-lg text-xs text-purple-800">
+                        <p class="font-bold mb-1"><i class="fas fa-users mr-1"></i> Equipe Completa (Manhã)</p>
+                        <p>Inclui todos das 06h, 08h e 09h. Ignora horário atual.</p>
+                        <div class="mt-2 pt-2 border-t border-purple-200 flex justify-between items-center">
+                            <span>Rodada Atual: <strong id="rotation-counter">1</strong></span>
+                            <button onclick="resetRotation()" class="text-[10px] bg-purple-200 hover:bg-purple-300 px-2 py-1 rounded font-bold transition">Resetar Fila</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Lista de Pessoas -->
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex justify-between">
+                        2. Quem recebe?
+                        <span id="count-display" class="text-xs font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0 pessoas</span>
+                    </h2>
+                    <div id="agents-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- Renderizado via JS -->
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2 text-center italic">Desmarque quem faltou.</p>
+                </div>
+
+            </div>
+
+            <!-- LADO DIREITO: CÁLCULO -->
+            <div class="flex flex-col h-full bg-slate-50 rounded-xl p-6 border border-slate-100 transition-colors duration-300" id="calc-panel">
+                
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">3. Divisão de Tickets</h2>
+                
+                <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex items-center gap-2 mb-6">
+                    <div id="ticket-icon-bg" class="bg-sky-100 p-3 rounded-md text-sky-600 transition-colors">
+                        <i class="fas fa-ticket-alt text-xl"></i>
+                    </div>
+                    <input type="number" id="totalTickets" class="w-full h-full text-2xl font-bold text-slate-700 focus:outline-none placeholder-gray-300" placeholder="0">
+                </div>
+
+                <button onclick="distributeTickets()" id="calculate-btn" class="accent-btn w-full py-3 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 active:translate-y-0 mb-6">
+                    CALCULAR
+                </button>
+
+                <!-- Área de Resultado -->
+                <div id="result-area" class="flex-grow flex flex-col hidden">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Resultado</span>
+                        <span id="priority-badge" class="text-[10px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
+                            <i class="fas fa-star mr-1"></i>Prioridade Hora
+                        </span>
+                    </div>
+                    
+                    <div id="result-list" class="flex-grow space-y-2 overflow-y-auto max-h-[250px] mb-4 custom-scrollbar">
+                        <!-- Lista Final -->
+                    </div>
+
+                    <button onclick="copyToClipboard()" id="btn-copy" class="w-full py-2 border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-slate-500 font-bold rounded-lg transition flex items-center justify-center gap-2 group">
+                        <i class="fas fa-copy group-hover:scale-110 transition"></i> Copiar Texto
+                    </button>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="empty-state" class="flex-grow flex flex-col items-center justify-center text-slate-300">
+                    <i class="fas fa-chart-pie text-5xl mb-4 opacity-50"></i>
+                    <p class="text-sm text-center mt-2">Insira o total e calcule.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DADOS DA ESCALA ---
+        const scheduleData = {
+            "2a": { "6h": ["Isadora", "Caio", "Stephanie"], "8h": ["Camila", "Isabela"], "9h": ["Paulo", "Rapha", "Luis", "Mariana", "Luana"], "12h": ["Victor"] },
+            "3a": { "6h": ["Camila", "Isadora", "Caio", "Stephanie"], "9h": ["Paulo", "Rapha", "Luis", "Mariana", "Luana"], "12h": ["Victor", "Isabela"] },
+            "4a": { "6h": ["Camila", "Isadora", "Caio", "Stephanie"], "8h": ["Isabela"], "9h": ["Paulo", "Rapha", "Luis", "Mariana", "Luana"], "12h": ["Victor"] },
+            "5a": { "6h": ["Camila", "Isadora", "Caio", "Stephanie", "Victor"], "9h": ["Paulo", "Rapha", "Luis", "Mariana", "Luana"], "12h": ["Isabela"] },
+            "6a": { "6h": ["Camila", "Isadora", "Caio", "Stephanie"], "9h": ["Paulo", "Rapha", "Luis", "Mariana", "Luana"], "12h": ["Victor", "Isabela"] }
+        };
+
+        const SHIFT_LENGTH_NORMAL = 10;
+        const SHIFT_LENGTH_FRIDAY = 9;
+        
+        // --- ESTADO ---
+        let currentDay = '';
+        let isFirstDivisionMode = false;
+
+        // --- INICIALIZAÇÃO ---
+        function init() {
+            setNow();
+            detectDay();
+            updateRotationDisplay();
+        }
+
+        // --- LÓGICA DE MODOS ---
+        function toggleMode() {
+            const checkbox = document.getElementById('modeToggle');
+            isFirstDivisionMode = checkbox.checked;
+            const body = document.body;
+            
+            // Elementos de UI para alterar
+            const headerBg = document.getElementById('header-bg');
+            const headerTitle = document.getElementById('header-title');
+            const headerSubtitle = document.getElementById('header-subtitle');
+            const headerIcon = document.getElementById('header-icon');
+            const timeContainer = document.getElementById('time-control-container');
+            const firstDivInfo = document.getElementById('first-div-info');
+            const calcBtn = document.getElementById('calculate-btn');
+            const ticketIconBg = document.getElementById('ticket-icon-bg');
+            const ticketIcon = ticketIconBg.querySelector('i');
+
+            if (isFirstDivisionMode) {
+                body.classList.add('mode-first-division');
+                
+                // Cores Roxas (Modo Primeira Divisão)
+                headerBg.classList.replace('bg-slate-900', 'bg-purple-900');
+                headerTitle.textContent = 'Primeira Divisão';
+                headerSubtitle.textContent = 'Modo acumulado (Noite/Madrugada)';
+                headerIcon.className = 'fas fa-layer-group text-purple-300';
+                
+                // Esconde relógio, mostra info
+                timeContainer.classList.add('opacity-50', 'pointer-events-none');
+                firstDivInfo.classList.remove('hidden');
+                
+                // Botão de ação
+                calcBtn.classList.replace('bg-sky-600', 'bg-purple-600');
+                calcBtn.classList.replace('hover:bg-sky-500', 'hover:bg-purple-500');
+                
+                // Icone ticket
+                ticketIconBg.classList.replace('bg-sky-100', 'bg-purple-100');
+                ticketIconBg.classList.replace('text-sky-600', 'text-purple-600');
+                
+            } else {
+                body.classList.remove('mode-first-division');
+                
+                // Cores Padrão (Azul/Slate)
+                headerBg.classList.replace('bg-purple-900', 'bg-slate-900');
+                headerTitle.textContent = 'Distribuidor Padrão';
+                headerSubtitle.textContent = 'Rotação baseada na hora atual.';
+                headerIcon.className = 'fas fa-random text-sky-400';
+                
+                // Mostra relógio
+                timeContainer.classList.remove('opacity-50', 'pointer-events-none');
+                firstDivInfo.classList.add('hidden');
+                
+                // Botão de ação
+                calcBtn.classList.replace('bg-purple-600', 'bg-sky-600');
+                calcBtn.classList.replace('hover:bg-purple-500', 'hover:bg-sky-500');
+
+                // Icone ticket
+                ticketIconBg.classList.replace('bg-purple-100', 'bg-sky-100');
+                ticketIconBg.classList.replace('text-purple-600', 'text-sky-600');
+            }
+
+            renderAgents();
+        }
+
+        // --- MANIPULAÇÃO DE TEMPO/DIA ---
+        function setNow() {
+            const now = new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false });
+            document.getElementById('distributionTime').value = now;
+            handleTimeChange();
+        }
+
+        function handleTimeChange() {
+            if (!isFirstDivisionMode) renderAgents();
+        }
+
+        function detectDay() {
+            const daysMap = ['dom', '2a', '3a', '4a', '5a', '6a', 'sab'];
+            const todayIndex = new Date().getDay();
+            let targetDay = (todayIndex >= 1 && todayIndex <= 5) ? daysMap[todayIndex] : '2a';
+            setDay(targetDay);
+        }
+
+        function setDay(day) {
+            currentDay = day;
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.className = 'day-btn h-10 rounded-md border text-sm font-medium transition bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+            });
+            const activeBtn = document.getElementById(`btn-${day}`);
+            activeBtn.className = 'day-btn h-10 rounded-md border text-sm font-bold transition bg-slate-800 text-white border-slate-900 shadow-md transform scale-105';
+            
+            // Update badge logic if needed
+            renderAgents();
+        }
+
+        // --- RENDERIZAÇÃO DE PESSOAS ---
+        function getDecimalTime(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h + (m / 60);
+        }
+
+        function renderAgents() {
+            const listEl = document.getElementById('agents-list');
+            listEl.innerHTML = '';
+            
+            let activeAgentsSet = new Set();
+            const daySchedule = scheduleData[currentDay] || {};
+
+            if (isFirstDivisionMode) {
+                // MODO PRIMEIRA DIVISÃO: Pega 6h, 8h e 9h explicitamente
+                const shiftsToInclude = ["6h", "8h", "9h"];
+                shiftsToInclude.forEach(shift => {
+                    if (daySchedule[shift]) {
+                        daySchedule[shift].forEach(p => activeAgentsSet.add(p));
+                    }
+                });
+            } else {
+                // MODO PADRÃO: Baseado no horário
+                const timeInput = document.getElementById('distributionTime').value;
+                if (timeInput) {
+                    const currentTimeDecimal = getDecimalTime(timeInput);
+                    const shiftDuration = (currentDay === '6a') ? SHIFT_LENGTH_FRIDAY : SHIFT_LENGTH_NORMAL;
+                    
+                    Object.keys(daySchedule).forEach(startKey => {
+                        const startHour = parseInt(startKey.replace('h', ''));
+                        const endHour = startHour + shiftDuration;
+                        if (currentTimeDecimal >= startHour && currentTimeDecimal < endHour) {
+                            daySchedule[startKey].forEach(p => activeAgentsSet.add(p));
+                        }
+                    });
+                }
+            }
+
+            const sortedList = Array.from(activeAgentsSet).sort();
+            updateCount(sortedList.length);
+
+            if (sortedList.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-gray-400 text-sm">Ninguém encontrado.</div>`;
+                return;
+            }
+
+            sortedList.forEach(name => {
+                const div = document.createElement('div');
+                div.className = "animate-fade-in";
+                div.innerHTML = `
+                    <label class="cursor-pointer relative group block">
+                        <input type="checkbox" class="agent-checkbox sr-only" checked onchange="updateCount()" value="${name}">
+                        <div class="p-2.5 rounded-lg border border-slate-200 bg-white transition flex items-center justify-between hover:border-slate-300">
+                            <span class="font-bold text-slate-700 text-sm">${name}</span>
+                            <i class="fas fa-check-circle text-xl text-gray-200 status-icon transition-all transform scale-90"></i>
+                        </div>
+                    </label>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function updateCount() {
+            const count = document.querySelectorAll('.agent-checkbox:checked').length;
+            document.getElementById('count-display').textContent = `${count} pessoas`;
+        }
+
+        // --- LÓGICA DE DISTRIBUIÇÃO ---
+        
+        // Storage Helpers para Rotação da Primeira Divisão
+        function getRotationOffset() {
+            const key = `firstDivRotation_${new Date().toLocaleDateString('pt-BR')}`;
+            return parseInt(localStorage.getItem(key) || '0');
+        }
+
+        function saveRotationOffset(val) {
+            const key = `firstDivRotation_${new Date().toLocaleDateString('pt-BR')}`;
+            localStorage.setItem(key, val);
+            updateRotationDisplay();
+        }
+
+        function resetRotation() {
+            if(confirm('Resetar a ordem da fila da Primeira Divisão de hoje?')) {
+                const key = `firstDivRotation_${new Date().toLocaleDateString('pt-BR')}`;
+                localStorage.removeItem(key);
+                updateRotationDisplay();
+                alert('Fila resetada!');
+            }
+        }
+
+        function updateRotationDisplay() {
+            const offset = getRotationOffset();
+            const display = document.getElementById('rotation-counter');
+            if(display) display.textContent = offset + 1; // +1 pra ficar amigável (Rodada 1, 2...)
+        }
+
+        // Random Determinístico
+        function seededRandom(seedStr) {
+            let hash = 0;
+            for (let i = 0; i < seedStr.length; i++) {
+                const char = seedStr.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; 
+            }
+            const x = Math.sin(hash) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function distributeTickets() {
+            const totalTickets = parseInt(document.getElementById('totalTickets').value);
+            const checkboxes = document.querySelectorAll('.agent-checkbox:checked');
+            let selectedAgents = Array.from(checkboxes).map(cb => cb.value);
+
+            if (isNaN(totalTickets) || totalTickets < 0) return alert("Insira um número válido.");
+            if (selectedAgents.length === 0) return alert("Selecione alguém.");
+
+            let agentsWithScore = [];
+            const todayStr = new Date().toLocaleDateString('pt-BR');
+
+            if (isFirstDivisionMode) {
+                // --- LÓGICA PRIMEIRA DIVISÃO (Offset de Sessão) ---
+                
+                // 1. Semente baseada APENAS no dia (sem hora), para ter uma lista base fixa pro dia
+                agentsWithScore = selectedAgents.map(name => ({
+                    name: name,
+                    sortScore: seededRandom(`${todayStr}-BaseOrder-${name}`)
+                }));
+
+                // 2. Ordena pela semente do dia
+                agentsWithScore.sort((a, b) => b.sortScore - a.sortScore);
+
+                // 3. Aplica rotação baseada no offset (histórico do dia)
+                const offset = getRotationOffset();
+                // "Gira" o array 'offset' vezes
+                const effectiveOffset = offset % agentsWithScore.length;
+                const rotatedPart = agentsWithScore.splice(0, effectiveOffset);
+                agentsWithScore = agentsWithScore.concat(rotatedPart);
+                
+                // Agora agentsWithScore está na ordem correta para receber extras
+
+            } else {
+                // --- LÓGICA PADRÃO (Hora a Hora) ---
+                const timeInput = document.getElementById('distributionTime').value;
+                const hourStr = timeInput.split(':')[0];
+                
+                agentsWithScore = selectedAgents.map(name => ({
+                    name: name,
+                    sortScore: seededRandom(`${todayStr}-${hourStr}-${name}`)
+                }));
+                agentsWithScore.sort((a, b) => b.sortScore - a.sortScore);
+            }
+
+            // CÁLCULO MATEMÁTICO
+            const count = selectedAgents.length;
+            const baseAmount = Math.floor(totalTickets / count);
+            const remainder = totalTickets % count;
+
+            // DISTRIBUIÇÃO
+            let finalResults = agentsWithScore.map((agent, index) => {
+                let amount = baseAmount;
+                let isExtra = false;
+
+                // Os primeiros da lista (já rotacionada ou sorteada) ganham
+                if (index < remainder) {
+                    amount += 1;
+                    isExtra = true;
+                }
+
+                return {
+                    name: agent.name,
+                    tickets: amount,
+                    isExtra: isExtra
+                };
+            });
+
+            // ATUALIZA OFFSET se estiver na primeira divisão e houve sobras
+            if (isFirstDivisionMode && remainder > 0) {
+                const currentOffset = getRotationOffset();
+                // A fila anda o número de pessoas que recebeu extra
+                saveRotationOffset(currentOffset + remainder);
+            }
+
+            // Ordena alfabeticamente para visualização
+            finalResults.sort((a, b) => a.name.localeCompare(b.name));
+            
+            displayResults(finalResults, isFirstDivisionMode);
+        }
+
+        function displayResults(results, isPurpleMode) {
+            document.getElementById('empty-state').classList.add('hidden');
+            const resultArea = document.getElementById('result-area');
+            resultArea.classList.remove('hidden');
+            
+            const list = document.getElementById('result-list');
+            list.innerHTML = '';
+
+            // Atualiza Badge de Prioridade
+            const badge = document.getElementById('priority-badge');
+            if (isPurpleMode) {
+                badge.className = "text-[10px] text-purple-600 bg-purple-50 px-2 py-0.5 rounded border border-purple-100";
+                badge.innerHTML = '<i class="fas fa-sync mr-1"></i>Fila Rotativa (Dia)';
+            } else {
+                badge.className = "text-[10px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100";
+                badge.innerHTML = '<i class="fas fa-star mr-1"></i>Sorteio (Hora)';
+            }
+
+            results.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center p-3 rounded-lg border border-slate-100 bg-white shadow-sm animate-fade-in";
+                
+                const extraColor = isPurpleMode ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-amber-100 text-amber-700 border-amber-200';
+                const extraHtml = item.isExtra 
+                    ? `<span class="ml-2 text-[10px] font-bold ${extraColor} px-1.5 py-0.5 rounded border">+1</span>`
+                    : '';
+
+                const numColor = item.isExtra ? (isPurpleMode ? 'text-purple-600' : 'text-amber-500') : 'text-slate-400';
+
+                div.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="font-medium text-slate-700">${item.name}</span>
+                        ${extraHtml}
+                    </div>
+                    <span class="text-xl font-bold ${numColor}">${item.tickets}</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function copyToClipboard() {
+            const list = document.querySelectorAll('#result-list > div');
+            if (list.length === 0) return;
+
+            const title = isFirstDivisionMode ? "Primeira Divisão" : document.getElementById('distributionTime').value;
+            let text = `*Divisão (${title})*\n\n`;
+            
+            list.forEach(div => {
+                const name = div.querySelector('.font-medium').innerText;
+                const count = div.querySelectorAll('span')[div.querySelectorAll('span').length - 1].innerText;
+                const isExtra = div.innerHTML.includes('+1') ? ' (+)' : '';
+                text += `${name}: ${count}${isExtra}\n`;
+            });
+            text += `\nTotal: ${document.getElementById('totalTickets').value}`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('btn-copy');
+                const originalHtml = btn.innerHTML;
+                
+                btn.innerHTML = `<i class="fas fa-check"></i> Copiado!`;
+                btn.classList.add('bg-emerald-50', 'text-emerald-600', 'border-emerald-200');
+                btn.classList.remove('border-slate-200', 'text-slate-500');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.classList.remove('bg-emerald-50', 'text-emerald-600', 'border-emerald-200');
+                    btn.classList.add('border-slate-200', 'text-slate-500');
+                }, 2000);
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
